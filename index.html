@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ManPower Utilization</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #080b12; --bg2: #0f1320; --bg3: #141a2e;
+  --card: rgba(255,255,255,0.03); --border: rgba(255,255,255,0.08);
+  --primary: #f97316; --primary-d: #ea6a0a;
+  --text: #e2e8f0; --muted: #64748b; --subtle: #94a3b8;
+  --success: #22c55e; --warn: #f59e0b; --danger: #ef4444; --info: #38bdf8;
+  --c0:#f97316; --c1:#38bdf8; --c2:#a78bfa; --c3:#34d399; --c4:#fb7185;
+  --radius: 12px; --radius-sm: 8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:#2a3046;border-radius:3px;}
+
+/* ── LAYOUT ── */
+#app{display:flex;flex-direction:column;min-height:100vh;}
+header{background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;gap:12px;flex-wrap:wrap;}
+.logo{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.logo-icon{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#f97316,#ea580c);display:flex;align-items:center;justify-content:center;font-size:18px;}
+.logo-text{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;color:#f1f5f9;line-height:1.1;}
+.logo-sub{font-size:10px;color:var(--muted);}
+.week-ctrl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.week-nav{display:flex;align-items:center;gap:4px;}
+.week-nav button{background:var(--bg3);border:1px solid var(--border);color:var(--subtle);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:13px;}
+.week-nav button:hover{border-color:var(--primary);color:var(--primary);}
+#weekLabel{font-size:12px;font-weight:600;color:var(--text);background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:5px 12px;white-space:nowrap;}
+.hour-toggle{display:flex;gap:2px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:2px;}
+.hour-toggle button{padding:4px 12px;border:none;border-radius:4px;cursor:pointer;font-size:12px;font-weight:700;font-family:'DM Sans',sans-serif;transition:all .2s;}
+.hour-toggle button.active{background:var(--primary);color:#fff;}
+.hour-toggle button:not(.active){background:transparent;color:var(--muted);}
+nav{display:flex;gap:2px;padding:0 24px;overflow-x:auto;}
+nav::-webkit-scrollbar{height:0;}
+.nav-btn{padding:9px 16px;background:none;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;}
+.nav-btn:hover{color:var(--text);}
+.nav-btn.active{color:var(--primary);border-bottom-color:var(--primary);}
+main{flex:1;padding:20px 24px;max-width:1400px;margin:0 auto;width:100%;}
+
+/* ── CARDS & GLASS ── */
+.glass{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;position:relative;overflow:hidden;}
+.kpi-icon{position:absolute;top:-6px;right:-6px;font-size:44px;opacity:.07;}
+.kpi-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);}
+.kpi-val{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:700;color:#f1f5f9;margin:6px 0 2px;}
+.kpi-sub{font-size:11px;color:var(--muted);}
+.crew-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:20px;}
+.crew-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.crew-hdr{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;}
+.crew-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:7px;}
+.crew-name{font-weight:700;font-size:14px;}
+.util-pct{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;}
+.progress{height:6px;background:#1e2740;border-radius:3px;overflow:hidden;margin:0 16px 10px;}
+.progress-fill{height:100%;border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1);}
+.crew-stats{display:flex;justify-content:space-between;padding:0 16px 14px;font-size:11px;color:var(--muted);}
+.crew-stats strong{color:var(--subtle);}
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:14px;}
+.chart-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;}
+.chart-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;color:#f1f5f9;margin-bottom:14px;}
+
+/* ── SCHEDULE ── */
+.day-hours-bar{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;align-items:center;}
+.day-pill{display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:8px;cursor:pointer;border:1px solid var(--border);background:var(--bg3);font-size:12px;font-weight:600;color:var(--muted);transition:all .2s;user-select:none;}
+.day-pill.h6{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.4);color:#fbbf24;}
+.day-pill.h8{background:rgba(249,115,22,.08);border-color:rgba(249,115,22,.3);color:var(--primary);}
+.sch-crew{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;}
+.sch-crew-hdr{padding:11px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;min-width:520px;}
+th{padding:8px 10px;font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;text-align:center;background:rgba(255,255,255,.02);}
+th.name-col{text-align:left;min-width:170px;}
+td{padding:7px 8px;border-top:1px solid rgba(255,255,255,.04);text-align:center;font-size:12px;}
+td.name-col{text-align:left;padding-left:14px;}
+.tech-name{font-size:13px;font-weight:600;color:var(--text);}
+.tech-badge{font-size:10px;color:var(--muted);margin-top:1px;}
+.att-btn{padding:5px 8px;border-radius:6px;border:1.5px solid transparent;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap;width:100%;font-family:'DM Sans',sans-serif;}
+.att-btn.locked{cursor:default;opacity:.85;}
+.vac-chip{display:inline-block;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700;margin-top:2px;}
+.tfoot-row td{background:rgba(255,255,255,.02);font-weight:700;border-top:1px solid rgba(255,255,255,.1);}
+
+/* ── VACATIONS ── */
+.vac-search{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:8px 14px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;width:100%;max-width:320px;}
+.vac-search:focus{border-color:var(--primary);}
+.vac-crew-section{margin-bottom:20px;}
+.vac-crew-title{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px;color:#f1f5f9;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.vac-tech-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;}
+.vac-tech-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;}
+.vac-tech-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+.vac-tech-info .name{font-size:13px;font-weight:700;color:var(--text);}
+.vac-tech-info .badge{font-size:11px;color:var(--muted);}
+.vac-list{display:flex;flex-direction:column;gap:5px;margin-bottom:8px;}
+.vac-item{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:6px;padding:6px 8px;}
+.vac-type-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.vac-dates{font-size:11px;color:var(--subtle);flex:1;}
+.vac-note{font-size:10px;color:var(--muted);font-style:italic;}
+.btn-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 4px;line-height:1;}
+.btn-del:hover{color:var(--danger);}
+.btn-add-vac{background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.3);color:var(--primary);border-radius:6px;padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;width:100%;}
+.btn-add-vac:hover{background:rgba(249,115,22,.18);}
+
+/* ── CREWS TAB ── */
+.crews-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;}
+.crew-edit-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.crew-edit-hdr{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.crew-edit-body{padding:12px 16px;}
+.tech-row{display:flex;align-items:center;gap:7px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.tech-row:last-child{border-bottom:none;}
+.tech-idx{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+input.inp{background:var(--bg3);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 10px;font-family:'DM Sans',sans-serif;font-size:12px;outline:none;transition:border .2s;}
+input.inp:focus{border-color:var(--primary);}
+input.inp-name{flex:1.5;}
+input.inp-badge{flex:1;min-width:0;}
+
+/* ── BUTTONS ── */
+.btn{padding:7px 14px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;transition:all .2s;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-d);}
+.btn-ghost{background:var(--bg3);color:var(--subtle);border:1px solid var(--border);}
+.btn-ghost:hover{color:var(--text);border-color:var(--subtle);}
+.btn-danger{background:rgba(239,68,68,.12);color:var(--danger);border:1px solid rgba(239,68,68,.25);}
+.btn-danger:hover{background:rgba(239,68,68,.22);}
+.btn-sm{padding:4px 10px;font-size:11px;}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:999;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.open{display:flex;}
+.modal{background:#111827;border:1px solid var(--border);border-radius:var(--radius);padding:22px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;}
+.modal h3{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;color:#f1f5f9;margin-bottom:16px;}
+.form-group{margin-bottom:12px;}
+.form-group label{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
+.form-group input,.form-group select,.form-group textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:8px 12px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;}
+.form-group input:focus,.form-group select:focus{border-color:var(--primary);}
+.form-group select{cursor:pointer;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;}
+
+/* ── MISC ── */
+.section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+.section-title{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;color:#f1f5f9;}
+.tab{display:none;}.tab.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.tab.active{animation:fadeIn .25s ease both;}
+.legend-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
+.legend-dot{width:8px;height:8px;border-radius:50%;}
+.empty-state{text-align:center;padding:30px;color:var(--muted);font-size:13px;}
+.util-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .charts-row{grid-template-columns:1fr;}
+  .hdr-top{padding:10px 14px;}
+  nav{padding:0 14px;}
+  main{padding:14px 14px;}
+}
+@media(max-width:600px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr);gap:8px;}
+  .kpi{padding:12px;}
+  .kpi-val{font-size:22px;}
+  .crew-grid{grid-template-columns:1fr;}
+  .charts-row{grid-template-columns:1fr;}
+  .hdr-top{gap:8px;}
+  .logo-text{font-size:14px;}
+  .week-ctrl{gap:4px;}
+  .nav-btn{padding:8px 12px;font-size:12px;}
+  main{padding:10px 10px;}
+  .vac-tech-list{grid-template-columns:1fr;}
+  .crews-grid{grid-template-columns:1fr;}
+  .form-row{grid-template-columns:1fr;}
+  .day-pill{font-size:11px;padding:5px 9px;}
+}
+@media(max-width:380px){
+  .kpi-grid{grid-template-columns:1fr 1fr;}
+  .kpi-val{font-size:18px;}
+  .kpi-label{font-size:9px;}
+  .hour-toggle button{padding:4px 8px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="hdr-top">
+    <div class="logo">
+      <div class="logo-icon">⚙</div>
+      <div>
+        <div class="logo-text">ManPower Utilization</div>
+        <div class="logo-sub">Capacity Planning & Shift Analysis</div>
+      </div>
+    </div>
+    <div class="week-ctrl">
+      <div class="week-nav">
+        <button onclick="shiftWeek(-1)">&#8249;</button>
+        <div id="weekLabel">Loading...</div>
+        <button onclick="shiftWeek(1)">&#8250;</button>
+        <button onclick="goToday()" style="font-size:11px;padding:5px 8px;color:var(--primary);">Today</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px;">
+        <span style="font-size:11px;color:var(--muted);font-weight:600;">DEFAULT:</span>
+        <div class="hour-toggle" id="globalHourToggle">
+          <button onclick="setGlobalHours(8)" id="h8btn">8h</button>
+          <button onclick="setGlobalHours(6)" id="h6btn">6h</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <nav>
+    <button class="nav-btn active" onclick="showTab('dashboard',this)">📊 Dashboard</button>
+    <button class="nav-btn" onclick="showTab('schedule',this)">📅 Schedule</button>
+    <button class="nav-btn" onclick="showTab('vacations',this)">🏖 Vacations</button>
+    <button class="nav-btn" onclick="showTab('crews',this)">👷 Crews</button>
+  </nav>
+</header>
+
+<main>
+  <!-- DASHBOARD -->
+  <div class="tab active" id="tab-dashboard">
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="crew-grid" id="crewCards"></div>
+    <div class="charts-row">
+      <div class="chart-box">
+        <div class="chart-title">Weekly Worked Hours by Crew</div>
+        <canvas id="barChart" height="200"></canvas>
+      </div>
+      <div class="chart-box" style="display:flex;flex-direction:column;align-items:center;">
+        <div class="chart-title" style="width:100%">Overall Utilization</div>
+        <div style="position:relative;width:100%;max-width:220px;">
+          <canvas id="donutChart"></canvas>
+          <div id="donutCenter" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;"></div>
+        </div>
+        <div id="donutLegend" style="display:flex;gap:18px;margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCHEDULE -->
+  <div class="tab" id="tab-schedule">
+    <div class="section-hdr">
+      <div class="section-title">Weekly Attendance Schedule</div>
+      <div style="font-size:11px;color:var(--muted);">Click cells to cycle status · 🔒 = On Vacation (auto)</div>
+    </div>
+    <div class="legend-row">
+      <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div>Present</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Training</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>Sick Leave</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#6366f1"></div>Leave</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#0ea5e9"></div>Annual Vacation (auto)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#d946ef"></div>Short Vacation (auto)</div>
+    </div>
+    <div class="day-hours-bar" id="dayHoursBar"></div>
+    <div id="scheduleContent"></div>
+  </div>
+
+  <!-- VACATIONS -->
+  <div class="tab" id="tab-vacations">
+    <div class="section-hdr">
+      <div class="section-title">Vacation Planner</div>
+      <input class="vac-search" type="text" placeholder="🔍 Search technician..." id="vacSearch" oninput="renderVacations()">
+    </div>
+    <div id="vacContent"></div>
+  </div>
+
+  <!-- CREWS -->
+  <div class="tab" id="tab-crews">
+    <div class="section-hdr">
+      <div class="section-title">Crew Management</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input class="inp" type="text" id="newCrewInput" placeholder="New crew name..." style="width:180px;" onkeydown="if(event.key==='Enter')addCrew()">
+        <button class="btn btn-primary" onclick="addCrew()">+ Add Crew</button>
+      </div>
+    </div>
+    <div class="crews-grid" id="crewsContent"></div>
+  </div>
+</main>
+</div>
+
+<!-- VACATION MODAL -->
+<div class="modal-overlay" id="vacModal">
+  <div class="modal">
+    <h3 id="vacModalTitle">Add Vacation</h3>
+    <div class="form-group">
+      <label>Vacation Type</label>
+      <select id="vacType">
+        <option value="Annual">🌴 Annual Vacation</option>
+        <option value="Short">✈ Short Vacation</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Start Date</label>
+        <input type="date" id="vacStart">
+      </div>
+      <div class="form-group">
+        <label>End Date</label>
+        <input type="date" id="vacEnd">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Note (optional)</label>
+      <input type="text" id="vacNote" placeholder="e.g. Umrah trip, Family visit...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeVacModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveVacation()">Save Vacation</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+//  CONSTANTS
+// ─────────────────────────────────────────
+const WORK_DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday'];
+const DAY_SHORT = ['Sun','Mon','Tue','Wed','Thu'];
+const ATT_CYCLE = ['Present','Training','Sick Leave','Leave'];
+const ATT_COLORS = {
+  'Present':      {bg:'rgba(34,197,94,.13)',   border:'rgba(34,197,94,.4)',   text:'#22c55e'},
+  'Training':     {bg:'rgba(245,158,11,.15)',  border:'rgba(245,158,11,.4)', text:'#f59e0b'},
+  'Sick Leave':   {bg:'rgba(239,68,68,.14)',   border:'rgba(239,68,68,.4)',  text:'#ef4444'},
+  'Leave':        {bg:'rgba(99,102,241,.14)',  border:'rgba(99,102,241,.4)', text:'#6366f1'},
+  'Annual':       {bg:'rgba(14,165,233,.15)',  border:'rgba(14,165,233,.4)', text:'#0ea5e9'},
+  'Short':        {bg:'rgba(217,70,239,.15)',  border:'rgba(217,70,239,.4)', text:'#d946ef'},
+};
+const CREW_COLORS = ['#f97316','#38bdf8','#a78bfa','#34d399','#fb7185'];
+const UID = () => Math.random().toString(36).slice(2,8);
+
+// ─────────────────────────────────────────
+//  DEFAULT STATE
+// ─────────────────────────────────────────
+function makeDefaultState(){
+  const ws = getWeekStart(new Date());
+  return {
+    weekStartISO: ws.toISOString().slice(0,10),
+    globalHours: 8,
+    dayHours: [8,8,8,8,8],
+    attendance: {},
+    crews: [
+      { id:'c1', name:'Electrical', techs:[
+        {id:'t1',name:'Ahmed Al-Rashid',  badge:'EL-001', vacations:[]},
+        {id:'t2',name:'Mohammed Hassan',  badge:'EL-002', vacations:[]},
+        {id:'t3',name:'Khalid Ibrahim',   badge:'EL-003', vacations:[]},
+      ]},
+      { id:'c2', name:'Mechanical', techs:[
+        {id:'t4',name:'Omar Al-Farsi',    badge:'MC-001', vacations:[]},
+        {id:'t5',name:'Yusuf Salim',      badge:'MC-002', vacations:[]},
+        {id:'t6',name:'Nasser Al-Amri',   badge:'MC-003', vacations:[]},
+      ]},
+      { id:'c3', name:'Instrument', techs:[
+        {id:'t7',name:'Ibrahim Qasim',    badge:'IN-001', vacations:[]},
+        {id:'t8',name:'Tariq Al-Bloushi', badge:'IN-002', vacations:[]},
+        {id:'t9',name:'Faisal Al-Zaabi',  badge:'IN-003', vacations:[]},
+      ]},
+    ]
+  };
+}
+
+// ─────────────────────────────────────────
+//  STATE PERSISTENCE
+// ─────────────────────────────────────────
+let S;
+try { S = JSON.parse(localStorage.getItem('mpState')) || makeDefaultState(); }
+catch(e){ S = makeDefaultState(); }
+function save(){ localStorage.setItem('mpState', JSON.stringify(S)); }
+
+// ─────────────────────────────────────────
+//  DATE UTILITIES
+// ─────────────────────────────────────────
+function getWeekStart(d){
+  const dt = new Date(d);
+  const day = dt.getDay(); // 0=Sun
+  dt.setDate(dt.getDate() - day);
+  dt.setHours(0,0,0,0);
+  return dt;
+}
+function getWeekDates(){
+  const ws = new Date(S.weekStartISO + 'T00:00:00');
+  return WORK_DAYS.map((_,i)=>{ const d=new Date(ws); d.setDate(ws.getDate()+i); return d; });
+}
+function fmtDate(d){ return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+function fmtShort(d){ return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}); }
+function isoDate(d){ return d.toISOString().slice(0,10); }
+function shiftWeek(dir){
+  const ws = new Date(S.weekStartISO+'T00:00:00');
+  ws.setDate(ws.getDate()+(dir*7));
+  S.weekStartISO = ws.toISOString().slice(0,10);
+  save(); renderAll();
+}
+function goToday(){
+  S.weekStartISO = getWeekStart(new Date()).toISOString().slice(0,10);
+  save(); renderAll();
+}
+
+// ─────────────────────────────────────────
+//  VACATION UTILITIES
+// ─────────────────────────────────────────
+function getVacOnDate(tech, dateISO){
+  return tech.vacations.find(v => dateISO >= v.start && dateISO <= v.end) || null;
+}
+function vacColor(type){ return type==='Annual'?'Annual':'Short'; }
+
+// ─────────────────────────────────────────
+//  HOUR CONTROLS
+// ─────────────────────────────────────────
+function setGlobalHours(h){
+  S.globalHours = h;
+  S.dayHours = S.dayHours.map(()=>h);
+  document.getElementById('h8btn').classList.toggle('active', h===8);
+  document.getElementById('h6btn').classList.toggle('active', h===6);
+  save(); renderAll();
+}
+function toggleDayHour(di){
+  S.dayHours[di] = S.dayHours[di]===8?6:8;
+  save(); renderAll();
+}
+
+// ─────────────────────────────────────────
+//  ATTENDANCE
+// ─────────────────────────────────────────
+function attKey(crewId,techId,di){ return `${crewId}_${techId}_${di}`; }
+function getAtt(crewId,techId,di){ return S.attendance[attKey(crewId,techId,di)]||'Present'; }
+function cycleAtt(crewId,techId,di){
+  const cur = getAtt(crewId,techId,di);
+  const next = ATT_CYCLE[(ATT_CYCLE.indexOf(cur)+1)%ATT_CYCLE.length];
+  S.attendance[attKey(crewId,techId,di)] = next;
+  save(); renderAll();
+}
+
+// ─────────────────────────────────────────
+//  COMPUTE STATS
+// ─────────────────────────────────────────
+function computeStats(){
+  const dates = getWeekDates();
+  const crewStats = S.crews.map((crew,ci)=>{
+    let totalCap=0, totalWorked=0;
+    const byDay = dates.map((_,di)=>{
+      const h = S.dayHours[di];
+      const cap = crew.techs.length * h;
+      let worked=0;
+      crew.techs.forEach(tech=>{
+        const vac = getVacOnDate(tech, isoDate(dates[di]));
+        const att = vac ? 'Leave' : getAtt(crew.id, tech.id, di);
+        if(att==='Present') worked+=h;
+      });
+      totalCap+=cap; totalWorked+=worked;
+      return {cap, worked, pct: cap>0?Math.round(worked/cap*100):0};
+    });
+    const absent = totalCap - totalWorked;
+    return {
+      crew, ci,
+      color: CREW_COLORS[ci%CREW_COLORS.length],
+      totalCap, totalWorked, absent,
+      util: totalCap>0?Math.round(totalWorked/totalCap*100):0,
+      byDay
+    };
+  });
+  const overall = crewStats.reduce((acc,cs)=>({
+    cap:acc.cap+cs.totalCap, worked:acc.worked+cs.totalWorked, absent:acc.absent+cs.absent
+  }),{cap:0,worked:0,absent:0});
+  overall.util = overall.cap>0?Math.round(overall.worked/overall.cap*100):0;
+  return {crewStats, overall};
+}
+
+function utilColor(p){ return p>=80?'#22c55e':p>=50?'#f59e0b':'#ef4444'; }
+
+// ─────────────────────────────────────────
+//  RENDER: WEEK LABEL
+// ─────────────────────────────────────────
+function renderWeekLabel(){
+  const dates = getWeekDates();
+  document.getElementById('weekLabel').textContent =
+    `${fmtShort(dates[0])} – ${fmtShort(dates[4])}`;
+  document.getElementById('h8btn').classList.toggle('active', S.globalHours===8);
+  document.getElementById('h6btn').classList.toggle('active', S.globalHours===6);
+}
+
+// ─────────────────────────────────────────
+//  RENDER: DASHBOARD
+// ─────────────────────────────────────────
+let barChartInst=null, donutChartInst=null;
+
+function renderDashboard(){
+  const {crewStats, overall} = computeStats();
+
+  // KPIs
+  const techs = S.crews.reduce((s,c)=>s+c.techs.length,0);
+  const weekH = S.dayHours.reduce((s,h)=>s+h,0);
+  const kpis = [
+    {icon:'🏭', label:'Total Capacity', val:`${overall.cap}h`, sub:`${techs} techs × ${weekH}h/week`},
+    {icon:'⚡', label:'Worked Hours',   val:`${overall.worked}h`, sub:`${overall.util}% utilization`},
+    {icon:'📋', label:'Absent Hours',   val:`${overall.absent}h`, sub:'Training + Leave + Sick'},
+    {icon:'📈', label:'Utilization',    val:`${overall.util}%`, sub: overall.util>=80?'✅ On Track':overall.util>=50?'⚠️ Moderate':'🔴 Low Coverage', color:utilColor(overall.util)},
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k=>`
+    <div class="kpi">
+      <div class="kpi-icon">${k.icon}</div>
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-val" style="${k.color?`color:${k.color}`:''}">  ${k.val}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join('');
+
+  // Crew Cards
+  document.getElementById('crewCards').innerHTML = crewStats.map(cs=>`
+    <div class="crew-card glass">
+      <div class="crew-hdr" style="background:linear-gradient(90deg,${cs.color}14,transparent)">
+        <div>
+          <span class="crew-dot" style="background:${cs.color}"></span>
+          <span class="crew-name">${cs.crew.name}</span>
+          <span style="font-size:11px;color:var(--muted);margin-left:6px;">${cs.crew.techs.length} techs</span>
+        </div>
+        <div style="text-align:right">
+          <div class="util-pct" style="color:${utilColor(cs.util)}">${cs.util}%</div>
+          <div style="font-size:10px;color:var(--muted)">utilized</div>
+        </div>
+      </div>
+      <div class="progress">
+        <div class="progress-fill" style="width:${cs.util}%;background:linear-gradient(90deg,${cs.color}88,${cs.color})"></div>
+      </div>
+      <div class="crew-stats">
+        <span>Cap: <strong>${cs.totalCap}h</strong></span>
+        <span style="color:#22c55e">Worked: <strong>${cs.totalWorked}h</strong></span>
+        <span style="color:#ef4444">Absent: <strong>${cs.absent}h</strong></span>
+      </div>
+    </div>`).join('');
+
+  // Bar Chart
+  const dates = getWeekDates();
+  const labels = dates.map((d,i)=>`${DAY_SHORT[i]}\n${S.dayHours[i]}h`);
+  const datasets = crewStats.map(cs=>({
+    label: cs.crew.name,
+    data: cs.byDay.map(d=>d.worked),
+    backgroundColor: cs.color+'cc',
+    borderRadius:3,
+    borderSkipped:false
+  }));
+  if(barChartInst){ barChartInst.destroy(); barChartInst=null; }
+  const bCtx = document.getElementById('barChart').getContext('2d');
+  barChartInst = new Chart(bCtx,{
+    type:'bar',
+    data:{labels,datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#94a3b8',font:{size:11},boxWidth:10}},tooltip:{backgroundColor:'#111827',borderColor:'#2a3046',borderWidth:1,titleColor:'#e2e8f0',bodyColor:'#94a3b8'}},
+      scales:{
+        x:{stacked:true,ticks:{color:'#64748b',font:{size:11}},grid:{color:'#1e2740'},border:{display:false}},
+        y:{stacked:true,ticks:{color:'#64748b',font:{size:11}},grid:{color:'#1e2740'},border:{display:false}}
+      }
+    }
+  });
+
+  // Donut
+  if(donutChartInst){ donutChartInst.destroy(); donutChartInst=null; }
+  const dCtx = document.getElementById('donutChart').getContext('2d');
+  donutChartInst = new Chart(dCtx,{
+    type:'doughnut',
+    data:{
+      labels:['Worked','Absent'],
+      datasets:[{data:[overall.worked,overall.absent],backgroundColor:[utilColor(overall.util),'#1e2740'],borderWidth:0,hoverOffset:4}]
+    },
+    options:{
+      cutout:'65%', responsive:true, maintainAspectRatio:true,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#111827',borderColor:'#2a3046',borderWidth:1,titleColor:'#e2e8f0',bodyColor:'#94a3b8'}}
+    }
+  });
+  document.getElementById('donutCenter').innerHTML =
+    `<div style="font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;color:${utilColor(overall.util)}">${overall.util}%</div>
+     <div style="font-size:10px;color:var(--muted)">utilized</div>`;
+  document.getElementById('donutLegend').innerHTML = [
+    ['Worked',utilColor(overall.util),overall.worked],
+    ['Absent','#2a3046',overall.absent]
+  ].map(([l,c,v])=>`
+    <div style="text-align:center">
+      <div style="display:flex;align-items:center;gap:5px;justify-content:center;font-size:11px;color:var(--muted)">
+        <div style="width:8px;height:8px;border-radius:50%;background:${c};border:1px solid #475569"></div>${l}
+      </div>
+      <div style="font-size:15px;font-weight:700;color:var(--text);margin-top:2px">${v}h</div>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────
+//  RENDER: SCHEDULE
+// ─────────────────────────────────────────
+function renderSchedule(){
+  const dates = getWeekDates();
+
+  // Day hour toggle bar
+  document.getElementById('dayHoursBar').innerHTML =
+    `<span style="font-size:11px;color:var(--muted);font-weight:600;margin-right:4px;">PER DAY:</span>` +
+    dates.map((d,i)=>`
+      <div class="day-pill ${S.dayHours[i]===6?'h6':'h8'}" onclick="toggleDayHour(${i})">
+        ${S.dayHours[i]===6?'🌙':'☀️'} ${DAY_SHORT[i]} <strong>${S.dayHours[i]}h</strong>
+      </div>`).join('');
+
+  const {crewStats} = computeStats();
+
+  document.getElementById('scheduleContent').innerHTML = crewStats.map(cs=>{
+    const rows = cs.crew.techs.map(tech=>{
+      const techWorked = dates.reduce((s,d,di)=>{
+        const vac = getVacOnDate(tech, isoDate(d));
+        const att = vac?'Leave':getAtt(cs.crew.id,tech.id,di);
+        return s + (att==='Present'?S.dayHours[di]:0);
+      },0);
+      const techCap = S.dayHours.reduce((s,h)=>s+h,0);
+      const techUtil = techCap>0?Math.round(techWorked/techCap*100):0;
+
+      const cells = dates.map((d,di)=>{
+        const iso = isoDate(d);
+        const vac = getVacOnDate(tech, iso);
+        if(vac){
+          const vc = ATT_COLORS[vacColor(vac.type)];
+          return `<td>
+            <div class="att-btn locked" style="background:${vc.bg};color:${vc.text};border:1.5px solid ${vc.border};">
+              🔒 ${vac.type==='Annual'?'Annual':'Short'}
+            </div>
+            ${vac.note?`<div style="font-size:9px;color:var(--muted);margin-top:2px;">${vac.note}</div>`:''}
+          </td>`;
+        }
+        const att = getAtt(cs.crew.id,tech.id,di);
+        const ac = ATT_COLORS[att];
+        const label = att==='Present'?`✓ ${S.dayHours[di]}h`:att==='Training'?'🎓 Train':att==='Sick Leave'?'🏥 Sick':'✈️ Leave';
+        return `<td><button class="att-btn" style="background:${ac.bg};color:${ac.text};border:1.5px solid ${ac.border};"
+          onclick="cycleAtt('${cs.crew.id}','${tech.id}',${di})">${label}</button></td>`;
+      }).join('');
+
+      return `<tr>
+        <td class="name-col">
+          <div class="tech-name">${tech.name}</div>
+          <div class="tech-badge">${tech.badge}</div>
+        </td>
+        ${cells}
+        <td>
+          <div style="font-weight:700;font-size:13px;color:${utilColor(techUtil)}">${techWorked}h</div>
+          <div style="font-size:10px;color:var(--muted)">${techUtil}%</div>
+        </td>
+      </tr>`;
+    }).join('');
+
+    // Footer row
+    const footCells = dates.map((_,di)=>{
+      const d = cs.byDay[di];
+      return `<td>
+        <div style="font-weight:700;color:${utilColor(d.pct)}">${d.worked}h</div>
+        <div style="font-size:10px;color:var(--muted)">${d.pct}%</div>
+      </td>`;
+    }).join('');
+
+    return `
+    <div class="sch-crew">
+      <div class="sch-crew-hdr" style="background:linear-gradient(90deg,${cs.color}12,transparent)">
+        <div style="display:flex;align-items:center;gap:7px">
+          <div style="width:10px;height:10px;border-radius:50%;background:${cs.color}"></div>
+          <span style="font-weight:700;font-size:14px">${cs.crew.name}</span>
+          <span style="font-size:11px;color:var(--muted)">${cs.crew.techs.length} techs</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px">
+          <span style="color:var(--muted)">Week:</span>
+          <span style="font-weight:700;color:#22c55e">${cs.totalWorked}h</span>
+          <span style="color:var(--muted)">/ ${cs.totalCap}h</span>
+          <span class="util-badge" style="background:${utilColor(cs.util)}20;color:${utilColor(cs.util)}">${cs.util}%</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="name-col">Technician</th>
+              ${dates.map((d,i)=>`<th style="${S.dayHours[i]===6?'color:#fbbf24':''}">${DAY_SHORT[i]}<br><span style="font-size:9px;font-weight:400">${fmtShort(d)}</span></th>`).join('')}
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+          <tfoot>
+            <tr class="tfoot-row">
+              <td class="name-col" style="font-size:10px;color:var(--muted);font-weight:600;padding-left:14px;">DAY TOTAL</td>
+              ${footCells}
+              <td>
+                <div style="font-weight:700;color:${utilColor(cs.util)}">${cs.totalWorked}h</div>
+                <div style="font-size:10px;color:var(--muted)">${cs.util}%</div>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────
+//  RENDER: VACATIONS
+// ─────────────────────────────────────────
+let _vacTargetCrewId, _vacTargetTechId;
+
+function renderVacations(){
+  const q = (document.getElementById('vacSearch')||{}).value?.toLowerCase()||'';
+  let html = '';
+  S.crews.forEach((crew,ci)=>{
+    const techs = crew.techs.filter(t=>
+      !q || t.name.toLowerCase().includes(q) || t.badge.toLowerCase().includes(q));
+    if(!techs.length) return;
+    html += `<div class="vac-crew-section">
+      <div class="vac-crew-title">
+        <div style="width:10px;height:10px;border-radius:50%;background:${CREW_COLORS[ci%5]}"></div>
+        ${crew.name} Crew
+        <span style="font-size:11px;color:var(--muted);font-weight:400">${crew.techs.length} techs</span>
+      </div>
+      <div class="vac-tech-list">
+        ${techs.map(tech=>{
+          const vacs = tech.vacations.sort((a,b)=>a.start.localeCompare(b.start));
+          return `<div class="vac-tech-card">
+            <div class="vac-tech-top">
+              <div class="vac-tech-info">
+                <div class="name">${tech.name}</div>
+                <div class="badge">${tech.badge}</div>
+              </div>
+              <span style="font-size:11px;color:var(--muted)">${vacs.length} vacation${vacs.length!==1?'s':''}</span>
+            </div>
+            <div class="vac-list">
+              ${vacs.length===0?`<div style="font-size:11px;color:var(--muted);padding:4px 0;">No vacations planned</div>`:''}
+              ${vacs.map((v,vi)=>{
+                const color = v.type==='Annual'?'#0ea5e9':'#d946ef';
+                return `<div class="vac-item">
+                  <div class="vac-type-dot" style="background:${color}"></div>
+                  <div style="flex:1;min-width:0">
+                    <div style="font-size:11px;font-weight:700;color:${color}">${v.type} Vacation</div>
+                    <div class="vac-dates">${v.start} → ${v.end}</div>
+                    ${v.note?`<div class="vac-note">${v.note}</div>`:''}
+                  </div>
+                  <button class="btn-del" onclick="deleteVac('${crew.id}','${tech.id}','${v.id}')" title="Delete">✕</button>
+                </div>`;
+              }).join('')}
+            </div>
+            <button class="btn-add-vac" onclick="openVacModal('${crew.id}','${tech.id}')">+ Add Vacation</button>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  });
+  document.getElementById('vacContent').innerHTML = html || '<div class="empty-state">No technicians found.</div>';
+}
+
+function openVacModal(crewId, techId){
+  _vacTargetCrewId = crewId;
+  _vacTargetTechId = techId;
+  const crew = S.crews.find(c=>c.id===crewId);
+  const tech = crew.techs.find(t=>t.id===techId);
+  document.getElementById('vacModalTitle').textContent = `Add Vacation — ${tech.name} (${tech.badge})`;
+  document.getElementById('vacStart').value = '';
+  document.getElementById('vacEnd').value = '';
+  document.getElementById('vacNote').value = '';
+  document.getElementById('vacType').value = 'Annual';
+  document.getElementById('vacModal').classList.add('open');
+}
+function closeVacModal(){
+  document.getElementById('vacModal').classList.remove('open');
+}
+function saveVacation(){
+  const start = document.getElementById('vacStart').value;
+  const end = document.getElementById('vacEnd').value;
+  if(!start||!end){ alert('Please select both start and end dates.'); return; }
+  if(end < start){ alert('End date must be after start date.'); return; }
+  const crew = S.crews.find(c=>c.id===_vacTargetCrewId);
+  const tech = crew.techs.find(t=>t.id===_vacTargetTechId);
+  tech.vacations.push({
+    id: UID(),
+    type: document.getElementById('vacType').value,
+    start, end,
+    note: document.getElementById('vacNote').value.trim()
+  });
+  save(); closeVacModal(); renderAll();
+}
+function deleteVac(crewId, techId, vacId){
+  const crew = S.crews.find(c=>c.id===crewId);
+  const tech = crew.techs.find(t=>t.id===techId);
+  tech.vacations = tech.vacations.filter(v=>v.id!==vacId);
+  save(); renderVacations(); renderSchedule(); renderDashboard();
+}
+
+// ─────────────────────────────────────────
+//  RENDER: CREWS
+// ─────────────────────────────────────────
+function renderCrews(){
+  document.getElementById('crewsContent').innerHTML = S.crews.map((crew,ci)=>{
+    const color = CREW_COLORS[ci%5];
+    return `
+    <div class="crew-edit-card">
+      <div class="crew-edit-hdr" style="background:linear-gradient(90deg,${color}12,transparent)">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">
+          <div style="width:10px;height:10px;border-radius:50%;background:${color};flex-shrink:0"></div>
+          <input class="inp" style="flex:1;font-weight:700;" value="${crew.name}"
+            onchange="renameCrew('${crew.id}',this.value)" placeholder="Crew name">
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="removeCrew('${crew.id}')" style="margin-left:8px;flex-shrink:0">Remove</button>
+      </div>
+      <div class="crew-edit-body">
+        <div style="display:grid;grid-template-columns:auto 1fr 1fr auto;gap:5px;align-items:center;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border)">
+          <div></div>
+          <div style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;">Name</div>
+          <div style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;">Badge #</div>
+          <div></div>
+        </div>
+        ${crew.techs.map((tech,ti)=>`
+          <div class="tech-row">
+            <div class="tech-idx" style="background:${color}20;color:${color}">${ti+1}</div>
+            <input class="inp inp-name" value="${tech.name}" placeholder="Full name"
+              onchange="renameTech('${crew.id}','${tech.id}','name',this.value)">
+            <input class="inp inp-badge" value="${tech.badge}" placeholder="Badge #"
+              onchange="renameTech('${crew.id}','${tech.id}','badge',this.value)">
+            <button class="btn btn-danger btn-sm" onclick="removeTech('${crew.id}','${tech.id}')">✕</button>
+          </div>`).join('')}
+        <button class="btn btn-ghost" style="width:100%;margin-top:10px;font-size:12px" onclick="addTech('${crew.id}')">+ Add Technician</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// Crew/Tech mutations
+function addCrew(){
+  const inp = document.getElementById('newCrewInput');
+  const name = inp.value.trim();
+  if(!name) return;
+  S.crews.push({id:UID(), name, techs:[{id:UID(), name:'Technician 1', badge:'XX-001', vacations:[]}]});
+  inp.value=''; save(); renderAll();
+}
+function removeCrew(id){
+  if(!confirm('Remove this crew and all their data?')) return;
+  S.crews = S.crews.filter(c=>c.id!==id);
+  save(); renderAll();
+}
+function renameCrew(id, name){ const c=S.crews.find(c=>c.id===id); if(c){c.name=name; save();} }
+function addTech(crewId){
+  const crew = S.crews.find(c=>c.id===crewId);
+  if(!crew) return;
+  const n = crew.techs.length+1;
+  crew.techs.push({id:UID(), name:`Technician ${n}`, badge:`XX-00${n}`, vacations:[]});
+  save(); renderCrews(); renderSchedule(); renderDashboard();
+}
+function removeTech(crewId, techId){
+  const crew = S.crews.find(c=>c.id===crewId);
+  if(!crew) return;
+  crew.techs = crew.techs.filter(t=>t.id!==techId);
+  save(); renderCrews(); renderSchedule(); renderDashboard();
+}
+function renameTech(crewId, techId, field, val){
+  const crew = S.crews.find(c=>c.id===crewId);
+  const tech = crew?.techs.find(t=>t.id===techId);
+  if(tech){ tech[field]=val; save(); }
+}
+
+// ─────────────────────────────────────────
+//  TAB NAVIGATION
+// ─────────────────────────────────────────
+function showTab(name, btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='dashboard') renderDashboard();
+  if(name==='schedule') renderSchedule();
+  if(name==='vacations') renderVacations();
+  if(name==='crews') renderCrews();
+}
+
+// ─────────────────────────────────────────
+//  RENDER ALL
+// ─────────────────────────────────────────
+function renderAll(){
+  renderWeekLabel();
+  const activeTab = document.querySelector('.tab.active')?.id?.replace('tab-','');
+  if(activeTab==='dashboard') renderDashboard();
+  if(activeTab==='schedule') renderSchedule();
+  if(activeTab==='vacations') renderVacations();
+  if(activeTab==='crews') renderCrews();
+}
+
+// Close modal on overlay click
+document.getElementById('vacModal').addEventListener('click', function(e){
+  if(e.target===this) closeVacModal();
+});
+
+// ─────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────
+Chart.defaults.color = '#64748b';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+renderAll();
+</script>
+</body>
+</html>
